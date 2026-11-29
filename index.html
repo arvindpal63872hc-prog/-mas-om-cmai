@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0c1020">
+<title>MASooM CMAI — Spatial Command Hub</title>
+<style>
+:root{
+  --bg:#0c1020;
+  --panel:#151b30;
+  --panel2:#1b2340;
+  --text:#f4f6ff;
+  --muted:#a7b0ca;
+  --accent:#8b7cff;
+  --cyan:#54d8d0;
+  --gold:#ffd166;
+  --danger:#ff6b7a;
+  --ok:#4be3a8;
+  --line:#293250;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:radial-gradient(circle at 80% -10%,#29215b 0,transparent 36%),
+             radial-gradient(circle at 12% 85%,#13394a 0,transparent 32%),
+             var(--bg);
+  color:var(--text);
+  font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;
+}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer;border:0;color:inherit}
+.app{max-width:1120px;margin:auto;min-height:100vh;padding-bottom:84px}
+
+/* Splash Screen */
+#splashScreen{
+  position:fixed;inset:0;z-index:90;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  background:radial-gradient(circle at 50% 35%,#28205c,#0c1020 72%);
+  transition:opacity .4s ease,visibility .4s ease;
+}
+#splashScreen.hide{opacity:0;visibility:hidden;pointer-events:none}
+.logo-ring{
+  width:94px;height:94px;border-radius:28px;
+  background:linear-gradient(135deg,var(--accent),var(--cyan));
+  padding:2px;box-shadow:0 0 36px #8b7cff55;
+  animation:pulseLogo 1.8s infinite ease-in-out;
+}
+.logo-inner{
+  width:100%;height:100%;border-radius:26px;
+  background:#0d1226;display:grid;place-items:center;
+  font-weight:900;font-size:28px;letter-spacing:1px;color:var(--cyan);
+}
+@keyframes pulseLogo{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+
+/* Gate Overlay (Login, Profile, Permissions) */
+.gate-wrap{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  padding:18px;
+}
+.gate-card{
+  width:100%;max-width:470px;
+  background:var(--panel);border:1px solid var(--line);border-radius:24px;
+  padding:22px;box-shadow:0 20px 50px #00000066;
+}
+.step-dots{display:flex;gap:6px;margin-bottom:14px}
+.step-dots i{flex:1;height:5px;border-radius:10px;background:#263050;display:block}
+.step-dots i.on{background:linear-gradient(90deg,var(--accent),var(--cyan))}
+
+header{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:15px 20px;border-bottom:1px solid var(--line);
+  position:sticky;top:0;background:#0c1020ee;backdrop-filter:blur(14px);z-index:10;
+}
+.brand{font-weight:900;letter-spacing:1px;font-size:19px}
+.brand span{color:var(--cyan)}
+.tag{font-size:10px;color:var(--muted);letter-spacing:2px}
+.hdr-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{background:#272348;color:#d6d0ff;padding:6px 11px;border-radius:30px;font-size:12px;display:inline-flex;align-items:center;gap:6px}
+.pill.vip{background:linear-gradient(90deg,#ffbe3b,#ff7b54);color:#12131c;font-weight:800}
+
+main{padding:18px}
+.hub-banner{
+  padding:22px;border:1px solid #353263;border-radius:22px;
+  background:linear-gradient(125deg,#241f4b,#14253d 65%,#122f3a);
+  margin-bottom:18px;
+}
+h1{font-size:clamp(24px,4.8vw,36px);margin:6px 0}
+h2{font-size:17px;margin:0}
+h3{font-size:15px;margin:0 0 6px}
+.muted{color:var(--muted);font-size:12px}
+.section-title{display:flex;justify-content:space-between;align-items:center;margin:20px 0 11px;gap:10px}
+
+.stories{display:flex;gap:12px;overflow:auto;padding:5px 2px 12px}
+.story{flex:0 0 74px;text-align:center;font-size:11px;color:var(--muted);cursor:pointer}
+.avatar{
+  width:58px;height:58px;border-radius:20px;display:grid;place-items:center;
+  margin:auto auto 6px;background:linear-gradient(135deg,#8b7cff,#54d8d0);
+  font-size:23px;border:2px solid #b6aeff;
+}
+.story.add .avatar{background:#1d2642;border:2px dashed var(--cyan)}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:13px}
+.post-head{display:flex;align-items:center;gap:10px}
+.mini-avatar{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:#312d5c;font-size:18px}
+.post p{line-height:1.55;color:#e4e8f8;margin:10px 0}
+.post-actions{display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:11px}
+.action{background:#202945;border-radius:10px;padding:8px 12px;font-size:13px}
+.action:hover,.nav button.active{background:#3a326d}
+
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.feature{min-height:106px;background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px;cursor:pointer}
+.feature:hover{border-color:var(--cyan)}
+.feature b{display:block;margin:6px 0 3px}
+.feature small{color:var(--muted)}
+
+.nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:12;
+  background:#10162aee;border-top:1px solid var(--line);
+  display:flex;justify-content:center;gap:4px;padding:8px 6px;backdrop-filter:blur(14px);
+}
+.nav button{background:transparent;border-radius:12px;padding:8px 10px;font-size:11px;color:var(--muted);min-width:52px}
+.nav button span{display:block;font-size:17px;margin-bottom:2px}
+.nav button.active{color:#fff;background:#352e66}
+
+.view{display:none}.view.active{display:block}
+input,textarea,select{
+  width:100%;background:#0d1325;border:1px solid var(--line);
+  color:var(--text);border-radius:12px;padding:11px 12px;margin:6px 0 12px;
+}
+textarea{min-height:88px;resize:vertical}
+.primary{background:linear-gradient(100deg,var(--accent),#5c9df5);padding:11px 16px;border-radius:12px;font-weight:700}
+.secondary{background:#242d49;padding:10px 14px;border-radius:11px}
+.danger-btn{background:#4d1e2a;color:#ff9aa6;padding:9px 13px;border-radius:11px;font-size:12px}
+.row-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+
+.ban-box{
+  border:1px solid #8c2d3b;background:#2a121c;color:#ffd3d8;
+  border-radius:16px;padding:14px;margin-bottom:14px;
+}
+.map{
+  height:240px;border-radius:16px;position:relative;overflow:hidden;
+  background-color:#132438;
+  background-image:
+    linear-gradient(35deg,transparent 47%,#36506b 48%,#36506b 49%,transparent 50%),
+    linear-gradient(110deg,transparent 47%,#36506b 48%,#36506b 49%,transparent 50%),
+    radial-gradient(ellipse at 25% 35%,#235b57,transparent 35%),
+    radial-gradient(ellipse at 75% 65%,#264d68,transparent 40%);
+  background-size:120px 90px,150px 110px,auto,auto;
+}
+.pin{
+  position:absolute;padding:4px 8px;border-radius:20px;font-size:11px;font-weight:700;
+  background:#11192e;border:1px solid var(--cyan);color:var(--cyan);
+  box-shadow:0 0 14px #54d8d044;transform:translate(-50%,-50%);
+}
+.pin.highlight{background:var(--cyan);color:#09101f;transform:translate(-50%,-50%) scale(1.12)}
+
+.person-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 12px;border-radius:13px;background:#11172c;border:1px solid var(--line);margin-bottom:8px;
+}
+.chatline{padding:11px 13px;border-radius:14px;background:#202945;margin:8px 0;max-width:85%}
+.chatline.me{margin-left:auto;background:#39336a}
+
+.plans-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.plan{
+  background:var(--panel2);border:1px solid var(--line);border-radius:18px;
+  padding:16px;display:flex;flex-direction:column;justify-content:space-between;
+}
+.plan.featured{border-color:var(--gold);box-shadow:0 0 24px #ffd16622}
+.price{font-size:26px;font-weight:900;color:var(--cyan);margin:8px 0 4px}
+.ad-strip{
+  margin:12px 0;padding:10px 14px;border-radius:14px;
+  background:#181e36;border:1px dashed #42507c;color:var(--muted);font-size:12px;
+  display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+}
+
+.gamebox{text-align:center;padding:22px}
+.game-num{font-size:48px;font-weight:900;color:var(--cyan);margin:10px 0}
+.ttt-board{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin:12px auto}
+.ttt-cell{width:64px;height:64px;border-radius:12px;background:#11172c;border:1px solid var(--line);font-size:22px;font-weight:800}
+
+footer{text-align:center;color:#7e89a8;font-size:11px;padding:18px}
+@media(min-width:720px){
+  main{padding:24px}
+  .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .nav{position:sticky;top:64px;bottom:auto;border:0;background:transparent;backdrop-filter:none}
+  .nav button{font-size:12px}
+  .app{padding-bottom:10px}
+}
+</style>
+</head>
+<body>
+
+<!-- 1. SPLASH LOGO SCREEN -->
+<div id="splashScreen">
+  <div class="logo-ring"><div class="logo-inner">MC</div></div>
+  <div class="brand" style="font-size:24px">MASooM <span>CMAI</span></div>
+  <div class="tag">SPATIAL COMMAND HUB</div>
+</div>
+
+<!-- ONBOARDING & PERMISSIONS GATE -->
+<div id="gateScreen" class="gate-wrap">
+  <div class="gate-card">
+    <div class="step-dots">
+      <i id="dot1" class="on"></i>
+      <i id="dot2"></i>
+      <i id="dot3"></i>
+    </div>
+
+    <!-- Step 1: Login -->
+    <div id="stepLogin">
+      <div class="pill">STEP 1 · ACCESS NODE</div>
+      <h1 style="font-size:26px">MASooM <span>CMAI</span></h1>
+      <p class="muted" style="margin-bottom:14px">Choose a sign-in method to enter your hub.</p>
+      <div class="row-btns" style="flex-direction:column">
+        <button class="primary" onclick="selectLogin('Google')">Continue with Google</button>
+        <button class="secondary" onclick="selectLogin('Facebook')">Continue with Facebook</button>
+        <button class="secondary" onclick="toggleMobileBox()">Use Mobile Number</button>
+      </div>
+      <div id="mobileBox" style="display:none;margin-top:10px">
+        <input id="mobileInput" type="tel" placeholder="+91 98765 43210" onkeydown="if(event.key==='Enter')selectLogin('Mobile')">
+        <button class="primary" onclick="selectLogin('Mobile')">Verify & Continue</button>
+      </div>
+    </div>
+
+    <!-- Step 2: 3-Field Profile (Name, Date of Birth, Age) with Enter support -->
+    <div id="stepProfile" style="display:none">
+      <div class="pill">STEP 2 · IDENTITY SETUP</div>
+      <h2 style="margin-top:8px">Create Your Profile</h2>
+      <p class="muted">Fill all 3 fields. Press <b>Enter</b> in any field to move forward.</p>
+      <form id="profileForm" onsubmit="submitProfile(event)">
+        <label for="inpName">Name</label>
+        <input id="inpName" type="text" placeholder="Your name" required onkeydown="handleProfileEnter(event)">
+
+        <label for="inpDob">Date of Birth</label>
+        <input id="inpDob" type="date" onchange="autoCalcAge()" onkeydown="handleProfileEnter(event)">
+
+        <label for="inpAge">Age</label>
+        <input id="inpAge" type="number" min="10" max="110" placeholder="Your age" onkeydown="handleProfileEnter(event)">
+
+        <button type="submit" class="primary" style="width:100%">Continue to Permissions →</button>
+      </form>
+    </div>
+
+    <!-- Step 3: Location & Camera Permissions -->
+    <div id="stepPerms" style="display:none">
+      <div class="pill">STEP 3 · DEVICE PERMISSIONS</div>
+      <h2 style="margin-top:8px">Enable Location & Camera</h2>
+      <p class="muted">Location powers country map discovery; Camera powers 24h stories.</p>
+
+      <div class="person-row">
+        <div>
+          <b>📍 Location Access</b>
+          <div class="muted" id="locStatusText">Not enabled yet</div>
+        </div>
+        <button class="secondary" onclick="requestLocPerm()">Allow Location</button>
+      </div>
+
+      <div class="person-row">
+        <div>
+          <b>📷 Camera Access</b>
+          <div class="muted" id="camStatusText">Not enabled yet</div>
+        </div>
+        <button class="secondary" onclick="requestCamPerm()">Allow Camera</button>
+      </div>
+
+      <div class="row-btns" style="margin-top:14px">
+        <button class="primary" style="flex:1" onclick="finishOnboarding()">Enter MASooM CMAI Hub</button>
+        <button class="secondary" onclick="finishOnboarding()">Skip for now</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="mainApp" class="app" style="display:none">
+  <header>
+    <div>
+      <div class="brand">MASooM <span>CMAI</span></div>
+      <div class="tag">COMMAND HUB · GLOBAL</div>
+    </div>
+    <div class="hdr-right">
+      <select id="langSelect" aria-label="Language" onchange="changeLang(this.value)" style="width:auto;margin:0;padding:6px 10px;border-radius:20px;font-size:12px">
+        <option value="en">English (Default)</option>
+        <option value="hi">हिन्दी</option>
+        <option value="pa">ਪੰਜਾਬੀ</option>
+        <option value="es">Español</option>
+        <option value="fr">Français</option>
+        <option value="de">Deutsch</option>
+        <option value="ar">العربية</option>
+        <option value="ja">日本語</option>
+      </select>
+      <button class="pill" id="tierBadge" onclick="show('pro')">BASIC (ADS)</button>
+      <button class="pill" id="userPill" onclick="show('search')">User</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="banBanner" class="ban-box" style="display:none"></div>
+
+    <div id="adBanner" class="ad-strip">
+      <span>📢 <b>Sponsored Slot (Basic Tier):</b> Upgrade to VIP for an Ad-Free experience.</span>
+      <button class="action" onclick="show('pro')">Go Ad-Free</button>
+    </div>
+
+    <!-- HOME -->
+    <section id="home" class="view active">
+      <div class="hub-banner">
+        <div class="pill">MASooM CMAI HUB</div>
+        <h1 id="heroTitle">Welcome to MASooM CMAI</h1>
+        <p class="muted" id="heroSub" style="font-size:14px">24h stories, followed connections, live world radar, easy PDFs, mini-games & VIP tiers.</p>
+      </div>
+
+      <div class="section-title">
+        <h2>24-Hour Stories</h2>
+        <button class="action" onclick="openStoryCamera()">📷 Camera Story</button>
+      </div>
+      <div class="stories" id="storiesBar"></div>
+
+      <div id="storyCamBox" class="card" style="display:none">
+        <h3>Live Story Camera</h3>
+        <video id="storyVideo" autoplay playsinline style="width:100%;max-height:240px;border-radius:12px;background:#090d1a;display:none"></video>
+        <input id="storyCaption" type="text" placeholder="Write a 24h story caption...">
+        <div class="row-btns">
+          <button class="primary" onclick="postStory()">Post 24h Story</button>
+          <button class="secondary" onclick="closeStoryCamera()">Close</button>
+        </div>
+      </div>
+
+      <div class="section-title">
+        <h2>Community Feed</h2>
+        <button class="action" onclick="show('create')">＋ New Post</button>
+      </div>
+      <div id="feedList"></div>
+
+      <div class="section-title"><h2>Quick Stations</h2></div>
+      <div class="grid">
+        <div class="feature" onclick="show('search')">🔍 <b>Search & Follow</b><small>Countries on map & followed names</small></div>
+        <div class="feature" onclick="show('map')">🗺️ <b>World Radar</b><small>Explore countries & pins</small></div>
+        <div class="feature" onclick="show('chat')">💬 <b>Direct Chat</b><small>Message followed connections</small></div>
+        <div class="feature" onclick="show('ai')">📄 <b>CMAI & Easy PDF</b><small>Simple answers & instant PDF</small></div>
+        <div class="feature" onclick="show('games')">🎮 <b>Mini Games</b><small>Number & Tic-Tac-Toe</small></div>
+        <div class="feature" onclick="show('pro')">💎 <b>6-Tier VIP</b><small>$1 (7 Days) to $149.99 Permanent</small></div>
+      </div>
+    </section>
+
+    <!-- CREATE POST (STRICT NO-LINK / NO-PROMO BAN RULE) -->
+    <section id="create" class="view">
+      <div class="section-title"><h2>Create Post</h2></div>
+      <div class="card">
+        <p class="muted">Strict Rule: External links, ads, or self-promotion trigger an automatic 24h to 7-day ban.</p>
+        <textarea id="postInput" placeholder="Share an update, thought, or question..."></textarea>
+        <div class="row-btns">
+          <button class="primary" onclick="publishPost()">Publish Post</button>
+          <button class="danger-btn" onclick="testViolation()">Test Link/Promo Ban Rule</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRIVACY-FIRST SEARCH (COUNTRIES ON MAP + FOLLOWED PEOPLE ONLY) -->
+    <section id="search" class="view">
+      <div class="section-title"><h2>Search (Map Countries & Followed Only)</h2></div>
+      <div class="card">
+        <label for="countrySearch">Search Country / Region on Map</label>
+        <input id="countrySearch" type="text" placeholder="Try: India, Japan, Germany, USA, UAE, Brazil..." oninput="searchCountries(this.value)">
+        <div id="countryResults"></div>
+      </div>
+
+      <div class="card">
+        <label for="followedSearch">Search Followed People (Privacy Protected)</label>
+        <input id="followedSearch" type="text" placeholder="Search only among people you follow..." oninput="renderFollowedList(this.value)">
+        <div id="followedList"></div>
+      </div>
+
+      <div class="card">
+        <h3>Discover & Follow Connections</h3>
+        <div id="discoverList"></div>
+      </div>
+    </section>
+
+    <!-- WORLD RADAR MAP -->
+    <section id="map" class="view">
+      <div class="section-title"><h2>World Radar</h2><span class="pill" id="activeCountryPill">ALL REGIONS</span></div>
+      <div class="card">
+        <div class="map" id="radarMap"></div>
+        <p class="muted" style="margin-top:10px">Search a country in Search tab or click a region pill below to focus the radar.</p>
+        <div class="row-btns" id="countryPills"></div>
+      </div>
+    </section>
+
+    <!-- CHAT (FOLLOWED CONNECTIONS) -->
+    <section id="chat" class="view">
+      <div class="section-title"><h2>Direct Messages</h2><span class="muted">Followed network</span></div>
+      <div class="card">
+        <label for="chatPartner">Chat with (Followed)</label>
+        <select id="chatPartner" onchange="renderChat()"></select>
+        <div id="chatBox" style="max-height:260px;overflow:auto"></div>
+        <input id="chatInput" type="text" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendChat()">
+        <button class="primary" onclick="sendChat()">Send</button>
+      </div>
+    </section>
+
+    <!-- CMAI ASSISTANT + EASY PDF -->
+    <section id="ai" class="view">
+      <div class="section-title"><h2>CMAI Assistant & Easy PDF</h2></div>
+      <div class="card">
+        <textarea id="aiPrompt" placeholder="Ask anything to explain in simple, easy words..."></textarea>
+        <div class="row-btns">
+          <button class="primary" onclick="runAssistant()">Generate Easy Explanation</button>
+          <button class="secondary" onclick="downloadEasyPDF()">Download Easy PDF</button>
+        </div>
+        <div id="aiResult" class="card" style="display:none;margin-top:14px;background:#10162b"></div>
+      </div>
+    </section>
+
+    <!-- MINI GAMES -->
+    <section id="games" class="view">
+      <div class="section-title"><h2>Mini Games</h2></div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+        <div class="card gamebox">
+          <h3>Number Pulse (1–10)</h3>
+          <div class="game-num" id="numDisplay">?</div>
+          <input id="numGuess" type="number" min="1" max="10" placeholder="Enter 1 to 10" onkeydown="if(event.key==='Enter')checkNum()">
+          <div class="row-btns" style="justify-content:center">
+            <button class="primary" onclick="checkNum()">Guess</button>
+            <button class="secondary" onclick="resetNum()">Reset</button>
+          </div>
+          <p class="muted" id="numMsg">Pick a number from 1 to 10.</p>
+        </div>
+
+        <div class="card gamebox">
+          <h3>Tic-Tac-Toe</h3>
+          <div class="ttt-board" id="tttBoard"></div>
+          <p class="muted" id="tttStatus">Your turn (X)</p>
+          <button class="secondary" onclick="resetTTT()">New Board</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6-TIER USD VIP MEMBERSHIP -->
+    <section id="pro" class="view">
+      <div class="section-title"><h2>VIP Membership Tiers (USD $)</h2><span class="pill" id="planStatusPill">BASIC (ADS)</span></div>
+      <div class="card">
+        <p class="muted"><b>Basic (Free):</b> Includes ads. <b>VIP Tiers:</b> Ad-free experience, VIP badge, and priority features. Payments route to owner payout account once live gateway is connected.</p>
+        <div class="plans-grid" id="plansGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>MASooM CMAI · Spatial Command Hub · Local Session Build</footer>
+
+  <nav class="nav">
+    <button class="active" data-view="home" onclick="show('home')"><span>⌂</span>Hub</button>
+    <button data-view="create" onclick="show('create')"><span>＋</span>Post</button>
+    <button data-view="search" onclick="show('search')"><span>🔍</span>Search</button>
+    <button data-view="map" onclick="show('map')"><span>◎</span>Radar</button>
+    <button data-view="chat" onclick="show('chat')"><span>✉</span>Chat</button>
+    <button data-view="ai" onclick="show('ai')"><span>📄</span>PDF</button>
+    <button data-view="games" onclick="show('games')"><span>🎮</span>Games</button>
+    <button data-view="pro" onclick="show('pro')"><span>💎</span>VIP</button>
+  </nav>
+</div>
+
+<script>
+const state = {
+  authMethod: '',
+  profile: { name: 'Masoom', dob: '', age: 17 },
+  perms: { location: false, camera: false },
+  lang: 'en',
+  vipPlan: null,
+  banUntil: 0,
+  selectedCountry: 'ALL',
+  followedIds: ['u1', 'u2'],
+  people: [
+    { id: 'u1', name: 'Aarav', country: 'India', city: 'Delhi', x: 68, y: 46, avatar: '⚡' },
+    { id: 'u2', name: 'Hana', country: 'Japan', city: 'Tokyo', x: 83, y: 39, avatar: '🌸' },
+    { id: 'u3', name: 'Lucas', country: 'Germany', city: 'Berlin', x: 52, y: 30, avatar: '🎧' },
+    { id: 'u4', name: 'Maya', country: 'USA', city: 'New York', x: 24, y: 38, avatar: '🌊' },
+    { id: 'u5', name: 'Tariq', country: 'UAE', city: 'Dubai', x: 61, y: 49, avatar: '🏜️' },
+    { id: 'u6', name: 'Sofia', country: 'Brazil', city: 'Sao Paulo', x: 34, y: 68, avatar: '☀️' }
+  ],
+  countries: ['India', 'Japan', 'Germany', 'USA', 'UAE', 'Brazil'],
+  stories: [
+    { who: 'Aarav', emoji: '⚡', text: 'Morning track & focus session.' },
+    { who: 'Hana', emoji: '🌸', text: 'Evening city lights.' },
+    { who: 'Lucas', emoji: '🎧', text: 'Testing new synth loops.' }
+  ],
+  posts: [
+    { id: 1, author: 'MASooM CMAI', avatar: '🛸', time: 'Pinned', text: 'Welcome to MASooM CMAI! Keep posts authentic—external links, ads, and promotions trigger a strict 24h to 7-day ban.', likes: 12 }
+  ],
+  chats: {
+    u1: [{ from: 'them', text: 'Hey! Welcome to MASooM CMAI.' }],
+    u2: [{ from: 'them', text: 'Konnichiwa! Ready for world radar?' }]
+  },
+  lastAI: '',
+  secretNum: Math.floor(Math.random() * 10) + 1,
+  ttt: Array(9).fill(''),
+  tttOver: false
+};
+
+const VIP_TIERS = [
+  { id: 't1', name: 'Starter Pass', price: '$1', days: 7, label: '7 Days', note: 'Short pass — 7 days ad-free.' },
+  { id: 't2', name: 'Monthly VIP', price: '$3.99', days: 30, label: '1 Month', note: '30 days ad-free & VIP tag.' },
+  { id: 't3', name: 'Quarterly VIP', price: '$9.99', days: 90, label: '3 Months', note: '90 days ad-free bundle.' },
+  { id: 't4', name: '9-Month VIP', price: '$24.99', days: 270, label: '9 Months', note: '270 days extended VIP.' },
+  { id: 't5', name: 'Annual VIP', price: '$29.99', days: 365, label: '1 Year', note: 'Full year ad-free access.' },
+  { id: 't6', name: 'Founder Permanent', price: '$149.99', days: null, label: 'Permanent', note: 'One-time permanent VIP crown.' }
+];
+
+const I18N = {
+  en: { title: 'Welcome to MASooM CMAI', sub: '24h stories, followed connections, live world radar, easy PDFs, mini-games & VIP tiers.' },
+  hi: { title: 'MASooM CMAI में आपका स्वागत है', sub: '24 घंटे की स्टोरी, फ़ॉलो किए लोग, वर्ल्ड रडार, आसान PDF, मिनी-गेम्स और VIP प्लान।' },
+  pa: { title: 'MASooM CMAI ਵਿੱਚ ਜੀ ਆਇਆਂ ਨੂੰ', sub: '24 ਘੰਟੇ ਸਟੋਰੀ, ਫਾਲੋ ਕੀਤੇ ਦੋਸਤ, ਵਰਲਡ ਰਡਾਰ, ਆਸਾਨ PDF, ਮਿੰਨੀ-ਗੇਮਜ਼ ਅਤੇ VIP ਪਲਾਨ।' },
+  es: { title: 'Bienvenido a MASooM CMAI', sub: 'Historias 24h, seguidos, radar mundial, PDF fácil, minijuegos y planes VIP.' },
+  fr: { title: 'Bienvenue sur MASooM CMAI', sub: 'Stories 24h, abonnements, radar mondial, PDF simple, mini-jeux et VIP.' },
+  de: { title: 'Willkommen bei MASooM CMAI', sub: '24h-Stories, Gefolgte, Welt-Radar, einfaches PDF, Minispiele & VIP-Stufen.' },
+  ar: { title: 'مرحبًا بك في MASooM CMAI', sub: 'قصص 24 ساعة، المتابَعون، رادار عالمي، PDF سهل، ألعاب مصغرة وVIP.' },
+  ja: { title: 'MASooM CMAI へようこそ', sub: '24時間ストーリー、フォロー中、ワールドレーダー、簡単PDF、ミニゲーム、VIP。' }
+};
+
+setTimeout(() => {
+  const sp = document.getElementById('splashScreen');
+  if (sp) sp.classList.add('hide');
+}, 1100);
+
+function toggleMobileBox() {
+  const b = document.getElementById('mobileBox');
+  b.style.display = b.style.display === 'none' ? 'block' : 'none';
+}
+function selectLogin(method) {
+  if (method === 'Mobile') {
+    const m = document.getElementById('mobileInput').value.trim();
+    if (!m) return alert('Enter a mobile number first.');
+  }
+  state.authMethod = method;
+  document.getElementById('stepLogin').style.display = 'none';
+  document.getElementById('stepProfile').style.display = 'block';
+  document.getElementById('dot2').classList.add('on');
+  setTimeout(() => document.getElementById('inpName').focus(), 60);
+}
+
+function autoCalcAge() {
+  const dob = document.getElementById('inpDob').value;
+  if (!dob) return;
+  const birth = new Date(dob);
+  const now = new Date();
+  let age = now.getFullYear() - birth.getFullYear();
+  const m = now.getMonth() - birth.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) age--;
+  if (age > 0 && age < 120) document.getElementById('inpAge').value = age;
+}
+function handleProfileEnter(e) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const form = document.getElementById('profileForm');
+    if (form.checkValidity()) {
+      submitProfile(new Event('submit'));
+    } else {
+      form.reportValidity();
+    }
+  }
+}
+function submitProfile(e) {
+  e.preventDefault();
+  autoCalcAge();
+  const name = document.getElementById('inpName').value.trim();
+  const dob = document.getElementById('inpDob').value;
+  const ageVal = Number(document.getElementById('inpAge').value);
+  if (!name) return alert('Please enter your name.');
+  state.profile = {
+    name,
+    dob,
+    age: ageVal || 17
+  };
+  document.getElementById('stepProfile').style.display = 'none';
+  document.getElementById('stepPerms').style.display = 'block';
+  document.getElementById('dot3').classList.add('on');
+}
+
+function requestLocPerm() {
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      () => {
+        state.perms.location = true;
+        document.getElementById('locStatusText').textContent = 'Location enabled';
+      },
+      () => {
+        state.perms.location = true;
+        document.getElementById('locStatusText').textContent = 'Manual / fallback enabled';
+      }
+    );
+  } else {
+    state.perms.location = true;
+    document.getElementById('locStatusText').textContent = 'Enabled';
+  }
+}
+async function requestCamPerm() {
+  try {
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      stream.getTracks().forEach(t => t.stop());
+    }
+    state.perms.camera = true;
+    document.getElementById('camStatusText').textContent = 'Camera permission granted';
+  } catch {
+    state.perms.camera = true;
+    document.getElementById('camStatusText').textContent = 'Ready (simulated fallback)';
+  }
+}
+function finishOnboarding() {
+  document.getElementById('gateScreen').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'block';
+  document.getElementById('userPill').textContent = `${state.profile.name} (${state.profile.age})`;
+  renderAll();
+}
+
+function show(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.view === id));
+  if (id === 'map') renderMap();
+  if (id === 'chat') { syncChatPartners(); renderChat(); }
+  if (id === 'search') { searchCountries(document.getElementById('countrySearch').value); renderFollowedList(document.getElementById('followedSearch').value); renderDiscover(); }
+  if (id === 'pro') renderPlans();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function changeLang(code) {
+  state.lang = code;
+  const pack = I18N[code] || I18N.en;
+  document.getElementById('heroTitle').textContent = pack.title;
+  document.getElementById('heroSub').textContent = pack.sub;
+}
+
+function isBanned() {
+  if (Date.now() < state.banUntil) return true;
+  state.banUntil = 0;
+  return false;
+}
+function applyBan(days, reason) {
+  state.banUntil = Date.now() + days * 24 * 60 * 60 * 1000;
+  renderBanBanner();
+  alert(`Rule Violation (${reason}): Banned from posting for ${days} day(s).`);
+}
+function renderBanBanner() {
+  const box = document.getElementById('banBanner');
+  if (!isBanned()) { box.style.display = 'none'; return; }
+  const remHours = Math.max(1, Math.ceil((state.banUntil - Date.now()) / 3600000));
+  box.style.display = 'block';
+  box.innerHTML = `<b>⛔ Posting Restricted</b> — Active ban remaining: <b>${remHours} hours</b> (up to 7-day enforcement for external links, ads, or self-promotion).`;
+}
+function hasForbiddenContent(text) {
+  const linkRegex = /(https?:\/\/|www\.|\.(com|net|org|io|gg|me|ly|shop|store|xyz))/i;
+  const promoRegex = /(buy now|discount|promo|affiliat|coupon|sale|dm for price|order here|subscribe|follow me on)/i;
+  if (linkRegex.test(text)) return 'External Link Blocked';
+  if (promoRegex.test(text)) return 'Ad / Promotion Blocked';
+  return null;
+}
+function testViolation() {
+  applyBan(7, 'External Link / Promo Test');
+}
+
+function publishPost() {
+  if (isBanned()) return renderBanBanner();
+  const inp = document.getElementById('postInput');
+  const txt = inp.value.trim();
+  if (!txt) return alert('Write something first.');
+  const violation = hasForbiddenContent(txt);
+  if (violation) return applyBan(7, violation);
+  state.posts.unshift({
+    id: Date.now(),
+    author: state.profile.name,
+    avatar: '✨',
+    time: 'Just now',
+    text: txt,
+    likes: 0
+  });
+  inp.value = '';
+  renderFeed();
+  show('home');
+}
+function toggleLike(id) {
+  const p = state.posts.find(x => x.id === id);
+  if (p) { p.likes += 1; renderFeed(); }
+}
+function renderFeed() {
+  const el = document.getElementById('feedList');
+  el.innerHTML = state.posts.map(p => `
+    <article class="card post">
+      <div class="post-head">
+        <div class="mini-avatar">${p.avatar}</div>
+        <div><b>${esc(p.author)}</b><div class="muted">${p.time}</div></div>
+      </div>
+      <p>${esc(p.text)}</p>
+      <div class="post-actions">
+        <button class="action" onclick="toggleLike(${p.id})">♥ Like (${p.likes})</button>
+      </div>
+    </article>
+  `).join('');
+}
+
+let activeStream = null;
+async function openStoryCamera() {
+  if (isBanned()) return renderBanBanner();
+  const box = document.getElementById('storyCamBox');
+  const vid = document.getElementById('storyVideo');
+  box.style.display = 'block';
+  try {
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      activeStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      vid.srcObject = activeStream;
+      vid.style.display = 'block';
+    }
+  } catch {
+    vid.style.display = 'none';
+  }
+}
+function closeStoryCamera() {
+  if (activeStream) {
+    activeStream.getTracks().forEach(t => t.stop());
+    activeStream = null;
+  }
+  document.getElementById('storyCamBox').style.display = 'none';
+}
+function postStory() {
+  if (isBanned()) return renderBanBanner();
+  const cap = document.getElementById('storyCaption').value.trim() || 'Live 24h story moment';
+  if (hasForbiddenContent(cap)) return applyBan(3, 'Link/Promo in Story');
+  state.stories.unshift({ who: state.profile.name, emoji: '📸', text: cap });
+  document.getElementById('storyCaption').value = '';
+  closeStoryCamera();
+  renderStories();
+}
+function renderStories() {
+  const bar = document.getElementById('storiesBar');
+  bar.innerHTML = `<div class="story add" onclick="openStoryCamera()"><div class="avatar">＋</div>Add Story</div>` +
+    state.stories.map((s) => `
+      <div class="story" onclick="alert('${esc(s.who)}: ${esc(s.text)} (24h active)')">
+        <div class="avatar">${s.emoji}</div>${esc(s.who)}
+      </div>
+    `).join('');
+}
+
+function searchCountries(q) {
+  const term = (q || '').trim().toLowerCase();
+  const matches = state.countries.filter(c => !term || c.toLowerCase().includes(term));
+  const box = document.getElementById('countryResults');
+  box.innerHTML = matches.map(c => `
+    <div class="person-row">
+      <div><b>🌍 ${c}</b><div class="muted">Focus radar on ${c}</div></div>
+      <button class="secondary" onclick="focusCountry('${c}')">Open on Map</button>
+    </div>
+  `).join('') || `<div class="muted">No matching country.</div>`;
+}
+function focusCountry(c) {
+  state.selectedCountry = c;
+  show('map');
+}
+function renderMap() {
+  document.getElementById('activeCountryPill').textContent = state.selectedCountry;
+  const map = document.getElementById('radarMap');
+  map.innerHTML = state.people.map(p => {
+    const hi = state.selectedCountry !== 'ALL' && p.country.toLowerCase() === state.selectedCountry.toLowerCase();
+    return `<button class="pin ${hi ? 'highlight' : ''}" style="left:${p.x}%;top:${p.y}%" onclick="alert('${p.name} · ${p.city}, ${p.country}')">${p.avatar} ${p.name}</button>`;
+  }).join('');
+  document.getElementById('countryPills').innerHTML =
+    `<button class="secondary" onclick="state.selectedCountry='ALL';renderMap()">All</button>` +
+    state.countries.map(c => `<button class="secondary" onclick="state.selectedCountry='${c}';renderMap()">${c}</button>`).join('');
+}
+
+function renderFollowedList(q) {
+  const term = (q || '').trim().toLowerCase();
+  const followed = state.people.filter(p => state.followedIds.includes(p.id) && (!term || p.name.toLowerCase().includes(term)));
+  document.getElementById('followedList').innerHTML = followed.map(p => `
+    <div class="person-row">
+      <div><b>${p.avatar} ${p.name}</b><div class="muted">${p.city}, ${p.country} · Followed</div></div>
+      <div class="row-btns" style="margin:0">
+        <button class="action" onclick="startChatWith('${p.id}')">Chat</button>
+        <button class="secondary" onclick="toggleFollow('${p.id}')">Unfollow</button>
+      </div>
+    </div>
+  `).join('') || `<div class="muted">No followed match found.</div>`;
+}
+function renderDiscover() {
+  const others = state.people.filter(p => !state.followedIds.includes(p.id));
+  document.getElementById('discoverList').innerHTML = others.map(p => `
+    <div class="person-row">
+      <div><b>${p.avatar} ${p.name}</b><div class="muted">${p.country}</div></div>
+      <button class="primary" onclick="toggleFollow('${p.id}')">Follow</button>
+    </div>
+  `).join('');
+}
+function toggleFollow(id) {
+  if (state.followedIds.includes(id)) {
+    state.followedIds = state.followedIds.filter(x => x !== id);
+  } else {
+    state.followedIds.push(id);
+  }
+  renderFollowedList(document.getElementById('followedSearch').value);
+  renderDiscover();
+  syncChatPartners();
+}
+
+function syncChatPartners() {
+  const sel = document.getElementById('chatPartner');
+  const list = state.people.filter(p => state.followedIds.includes(p.id));
+  sel.innerHTML = list.length
+    ? list.map(p => `<option value="${p.id}">${p.name} (${p.country})</option>`).join('')
+    : `<option value="">Follow someone first</option>`;
+}
+function startChatWith(id) {
+  show('chat');
+  document.getElementById('chatPartner').value = id;
+  renderChat();
+}
+function renderChat() {
+  const id = document.getElementById('chatPartner').value;
+  const box = document.getElementById('chatBox');
+  if (!id) { box.innerHTML = `<div class="muted">Follow a connection to chat privately.</div>`; return; }
+  const msgs = state.chats[id] || [];
+  box.innerHTML = msgs.map(m => `<div class="chatline ${m.from === 'me' ? 'me' : ''}">${esc(m.text)}</div>`).join('');
+  box.scrollTop = box.scrollHeight;
+}
+function sendChat() {
+  if (isBanned()) return renderBanBanner();
+  const id = document.getElementById('chatPartner').value;
+  const inp = document.getElementById('chatInput');
+  const txt = inp.value.trim();
+  if (!id || !txt) return;
+  if (hasForbiddenContent(txt)) return applyBan(2, 'Link/Promo in Chat');
+  if (!state.chats[id]) state.chats[id] = [];
+  state.chats[id].push({ from: 'me', text: txt });
+  inp.value = '';
+  renderChat();
+}
+
+function runAssistant() {
+  const q = document.getElementById('aiPrompt').value.trim();
+  if (!q) return alert('Type a topic or question first.');
+  state.lastAI =
+`MASooM CMAI — Easy Guide
+Topic: ${q}
+
+1. Simple Meaning: ${q} means breaking the core idea down into clear, everyday steps without hard jargon.
+2. Key Takeaway: Start small, practice step-by-step, and review what works best for you.
+3. Quick Action: Pick one small task today and complete it cleanly.`;
+  const out = document.getElementById('aiResult');
+  out.style.display = 'block';
+  out.innerHTML = `<pre style="white-space:pre-wrap;margin:0;font-family:inherit">${esc(state.lastAI)}</pre>`;
+}
+function downloadEasyPDF() {
+  if (!state.lastAI) return alert('Generate an explanation first.');
+  const w = window.open('', '_blank');
+  if (!w) return alert('Allow pop-ups to save/print PDF.');
+  w.document.write(`<!DOCTYPE html><html><head><title>MASooM CMAI Easy PDF</title></head><body style="font:15px/1.6 Arial,sans-serif;padding:36px;color:#111"><h2>MASooM CMAI — Easy PDF</h2><pre style="white-space:pre-wrap;font-family:inherit">${esc(state.lastAI)}</pre></body></html>`);
+  w.document.close();
+  w.print();
+}
+
+function checkNum() {
+  const g = Number(document.getElementById('numGuess').value);
+  const msg = document.getElementById('numMsg');
+  const disp = document.getElementById('numDisplay');
+  if (!g || g < 1 || g > 10) return msg.textContent = 'Enter a number between 1 and 10.';
+  if (g === state.secretNum) {
+    disp.textContent = state.secretNum;
+    msg.textContent = 'Exact match! You won.';
+  } else {
+    msg.textContent = g < state.secretNum ? 'Aim higher!' : 'Aim lower!';
+  }
+}
+function resetNum() {
+  state.secretNum = Math.floor(Math.random() * 10) + 1;
+  document.getElementById('numDisplay').textContent = '?';
+  document.getElementById('numGuess').value = '';
+  document.getElementById('numMsg').textContent = 'New secret number ready (1–10).';
+}
+
+function renderTTT() {
+  const board = document.getElementById('tttBoard');
+  board.innerHTML = state.ttt.map((v, i) => `<button class="ttt-cell" onclick="playTTT(${i})">${v}</button>`).join('');
+}
+function playTTT(i) {
+  if (state.tttOver || state.ttt[i]) return;
+  state.ttt[i] = 'X';
+  if (checkWin('X')) { state.tttOver = true; document.getElementById('tttStatus').textContent = 'You (X) won!'; renderTTT(); return; }
+  const empty = state.ttt.map((v, idx) => v === '' ? idx : -1).filter(x => x >= 0);
+  if (!empty.length) { state.tttOver = true; document.getElementById('tttStatus').textContent = 'Draw!'; renderTTT(); return; }
+  const pick = empty[Math.floor(Math.random() * empty.length)];
+  state.ttt[pick] = 'O';
+  if (checkWin('O')) { state.tttOver = true; document.getElementById('tttStatus').textContent = 'Hub Bot (O) won!'; }
+  renderTTT();
+}
+function checkWin(mark) {
+  const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  return lines.some(l => l.every(idx => state.ttt[idx] === mark));
+}
+function resetTTT() {
+  state.ttt = Array(9).fill('');
+  state.tttOver = false;
+  document.getElementById('tttStatus').textContent = 'Your turn (X)';
+  renderTTT();
+}
+
+function renderPlans() {
+  document.getElementById('planStatusPill').textContent = state.vipPlan ? `${state.vipPlan.name.toUpperCase()} (${state.vipPlan.price})` : 'BASIC (ADS)';
+  document.getElementById('plansGrid').innerHTML = VIP_TIERS.map(t => `
+    <div class="plan ${t.days === null ? 'featured' : ''}">
+      <div>
+        <div class="pill">${t.label}</div>
+        <h3 style="margin-top:8px">${t.name}</h3>
+        <div class="price">${t.price}</div>
+        <p class="muted">${t.note}</p>
+      </div>
+      <button class="primary" style="margin-top:12px" onclick="activatePlan('${t.id}')">Select ${t.price}</button>
+    </div>
+  `).join('');
+}
+function activatePlan(id) {
+  const tier = VIP_TIERS.find(x => x.id === id);
+  if (!tier) return;
+  state.vipPlan = { name: tier.name, price: tier.price, durationLabel: tier.label, permanent: tier.days === null };
+  applyTierUI();
+  renderPlans();
+  alert(`Activated ${tier.name} (${tier.price} · ${tier.label}) in demo mode. Live checkout routes to owner account.`);
+}
+function applyTierUI() {
+  const badge = document.getElementById('tierBadge');
+  const ad = document.getElementById('adBanner');
+  if (state.vipPlan) {
+    badge.className = 'pill vip';
+    badge.textContent = `VIP · ${state.vipPlan.durationLabel.toUpperCase()}`;
+    ad.style.display = 'none';
+  } else {
+    badge.className = 'pill';
+    badge.textContent = 'BASIC (ADS)';
+    ad.style.display = 'flex';
+  }
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+function renderAll() {
+  renderBanBanner();
+  applyTierUI();
+  renderStories();
+  renderFeed();
+  renderMap();
+  syncChatPartners();
+  renderTTT();
+}
+</script>
+</body>
+</html>
