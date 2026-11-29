@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d1a">
+<title>MASooM CMAI — Spatial Map & Command Hub</title>
+<style>
+:root{
+  --bg:#090d1a;
+  --surface:#12182d;
+  --surface2:#18213d;
+  --ink:#f5f7ff;
+  --muted:#9aa6c9;
+  --neon:#4ee2d8;
+  --violet:#8c7aff;
+  --amber:#ffbe47;
+  --rose:#ff687c;
+  --line:#253052;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;
+  overflow-x:hidden;
+}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer;border:0;color:inherit}
+
+/* Splash */
+#splashScreen{
+  position:fixed;inset:0;z-index:120;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  background:radial-gradient(circle at 50% 35%,#221b4f,#090d1a 74%);
+  transition:opacity .38s ease,visibility .38s ease;
+}
+#splashScreen.hide{opacity:0;visibility:hidden;pointer-events:none}
+.mc-badge{
+  width:88px;height:88px;border-radius:26px;
+  background:linear-gradient(135deg,var(--violet),var(--neon));
+  padding:2px;box-shadow:0 0 34px #4ee2d83b;
+}
+.mc-badge-in{
+  width:100%;height:100%;border-radius:24px;background:#0b1021;
+  display:grid;place-items:center;font-weight:900;font-size:27px;color:var(--neon);
+}
+
+/* Onboarding Gate */
+.gate-wrap{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px;
+  background:radial-gradient(circle at 80% 10%,#231b4d 0,transparent 38%),var(--bg);
+}
+.gate-card{
+  width:100%;max-width:450px;background:var(--surface);border:1px solid var(--line);
+  border-radius:24px;padding:22px;box-shadow:0 24px 60px #00000070;
+}
+.dots{display:flex;gap:6px;margin-bottom:14px}
+.dots i{flex:1;height:5px;border-radius:99px;background:#242f4f;display:block}
+.dots i.on{background:linear-gradient(90deg,var(--violet),var(--neon))}
+
+/* Spatial Map Canvas (Bump-inspired layout, MASooM CMAI identity & colors) */
+#mainApp{position:relative;min-height:100vh;width:100%}
+.spatial-canvas{
+  position:relative;min-height:100vh;width:100%;
+  background-color:#0c1629;
+  background-image:
+    linear-gradient(28deg,transparent 47.5%,#1d3152 48%,#1d3152 49%,transparent 49.5%),
+    linear-gradient(118deg,transparent 47.5%,#192b48 48%,#192b48 49%,transparent 49.5%),
+    linear-gradient(90deg,transparent 48.8%,#15243d 49%,#15243d 49.6%,transparent 50%),
+    radial-gradient(circle at 22% 30%,#143847 0,transparent 28%),
+    radial-gradient(circle at 76% 62%,#231d49 0,transparent 32%);
+  background-size:150px 115px,180px 135px,110px 110px,auto,auto;
+}
+
+/* Top Floating Controls (Profile top-right, ID & Language top-left) */
+.top-hud{
+  position:sticky;top:0;z-index:25;
+  display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+  padding:14px 16px;pointer-events:none;
+}
+.top-hud > *{pointer-events:auto}
+.hud-left{display:flex;flex-direction:column;gap:8px;max-width:68%}
+.brand-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brand-name{
+  background:#0e1529e6;border:1px solid var(--line);backdrop-filter:blur(12px);
+  padding:7px 12px;border-radius:16px;font-weight:900;letter-spacing:.6px;font-size:15px;
+}
+.brand-name span{color:var(--neon)}
+.uid-chip{
+  background:#0e2533e6;border:1px solid #25536b;color:var(--neon);
+  padding:6px 11px;border-radius:99px;font-size:12px;font-weight:700;
+}
+.vip-chip{
+  background:#221c46e6;border:1px solid #3c3573;color:#d8d2ff;
+  padding:6px 11px;border-radius:99px;font-size:12px;font-weight:700;
+}
+.vip-chip.on{background:linear-gradient(90deg,var(--amber),#ff885e);color:#11131d;border:0}
+
+.hud-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.avatar-orb{
+  width:52px;height:52px;border-radius:18px;
+  background:linear-gradient(135deg,var(--violet),var(--neon));padding:2px;
+  box-shadow:0 8px 24px #00000066;
+}
+.avatar-orb-in{
+  width:100%;height:100%;border-radius:16px;background:#10172e;
+  display:grid;place-items:center;font-weight:800;font-size:17px;color:var(--ink);
+}
+.icon-float{
+  width:42px;height:42px;border-radius:14px;
+  background:#111830eb;border:1px solid var(--line);backdrop-filter:blur(10px);
+  display:grid;place-items:center;font-size:17px;box-shadow:0 8px 20px #00000050;
+}
+
+/* Map Pins */
+.map-stage{
+  position:relative;min-height:430px;margin:6px 16px 18px;
+  border-radius:24px;border:1px solid #233354;overflow:hidden;
+}
+.pin-node{
+  position:absolute;transform:translate(-50%,-50%);
+  background:#0f172beb;border:1px solid var(--neon);color:var(--ink);
+  padding:6px 10px;border-radius:16px;font-size:12px;font-weight:700;
+  display:inline-flex;align-items:center;gap:6px;box-shadow:0 6px 18px #00000066;
+}
+.pin-node.focus{background:var(--neon);color:#08101e;transform:translate(-50%,-50%) scale(1.1)}
+.pin-node.story-pin{border-color:var(--violet)}
+
+/* Bottom Floating Spatial Dock (Clean 3-4 primary nodes + overflow menu, no crowded bar) */
+.bottom-zone{
+  position:fixed;left:0;right:0;bottom:14px;z-index:30;
+  padding:0 16px;pointer-events:none;
+}
+.side-actions{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:10px;padding:0 4px;
+}
+.side-actions button{pointer-events:auto}
+.dock-bar{
+  pointer-events:auto;max-width:440px;margin:auto;
+  background:#0f152af2;border:1px solid #2b3861;backdrop-filter:blur(16px);
+  border-radius:24px;padding:8px 12px;
+  display:flex;align-items:center;justify-content:space-around;gap:6px;
+  box-shadow:0 16px 40px #00000080;
+}
+.dock-btn{
+  background:transparent;border-radius:16px;padding:8px 12px;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  color:var(--muted);font-size:11px;font-weight:600;min-width:64px;
+}
+.dock-btn span{font-size:18px}
+.dock-btn.active{background:#26224d;color:#fff}
+.dock-center{
+  background:linear-gradient(135deg,var(--violet),#5898f5);
+  color:#fff;border-radius:18px;padding:10px 14px;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  font-size:11px;font-weight:800;min-width:74px;box-shadow:0 8px 22px #8c7cff44;
+}
+.dock-center span{font-size:19px}
+
+/* Slide-up Drawer Sheet for Tools (Post, AI+PDF, Games, VIP, Stories) */
+.sheet-backdrop{
+  position:fixed;inset:0;z-index:45;background:#050814b8;backdrop-filter:blur(6px);
+  display:none;align-items:flex-end;justify-content:center;
+}
+.sheet-backdrop.open{display:flex}
+.sheet-panel{
+  width:100%;max-width:680px;max-height:84vh;overflow:auto;
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:26px 26px 0 0;padding:20px 18px 28px;
+}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.close-x{background:#232c49;width:36px;height:36px;border-radius:12px;font-size:16px}
+
+.card{background:var(--surface2);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:#0e1427;border:1px solid var(--line);margin-bottom:8px}
+.muted{color:var(--muted);font-size:12px}
+input,textarea,select{
+  width:100%;background:#0a0f1f;border:1px solid var(--line);color:var(--ink);
+  border-radius:12px;padding:10px 12px;margin:6px 0 12px;
+}
+textarea{min-height:82px;resize:vertical}
+.primary{background:linear-gradient(100deg,var(--violet),#5a98f5);padding:10px 15px;border-radius:12px;font-weight:700}
+.secondary{background:#232c48;padding:9px 13px;border-radius:11px;font-size:13px}
+.danger{background:#491c29;color:#ff9ba9;padding:9px 13px;border-radius:11px;font-size:12px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+
+.ban-alert{
+  margin:0 16px 10px;padding:12px 14px;border-radius:16px;
+  border:1px solid #8c2d3b;background:#2a121c;color:#ffd3d8;font-size:13px;
+}
+.ad-note{
+  margin:0 16px 10px;padding:9px 14px;border-radius:14px;
+  background:#121a32e6;border:1px dashed #374673;color:var(--muted);font-size:12px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+
+.chat-bubble{padding:10px 13px;border-radius:14px;background:#1c2542;margin:7px 0;max-width:85%;font-size:14px}
+.chat-bubble.me{margin-left:auto;background:#373069}
+
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.plan-card{background:#0e1427;border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;justify-content:space-between}
+.plan-card.perm{border-color:var(--amber)}
+.price-tag{font-size:24px;font-weight:900;color:var(--neon);margin:6px 0}
+
+.ttt{display:grid;grid-template-columns:repeat(3,58px);gap:7px;justify-content:center;margin:10px auto}
+.ttt button{width:58px;height:58px;border-radius:11px;background:#0a0f1f;border:1px solid var(--line);font-size:20px;font-weight:800}
+</style>
+</head>
+<body>
+
+<div id="splashScreen">
+  <div class="mc-badge"><div class="mc-badge-in">MC</div></div>
+  <div class="brand-name">MASooM <span>CMAI</span></div>
+  <div class="muted" style="letter-spacing:2px">SPATIAL MAP HUB</div>
+</div>
+
+<!-- ONBOARDING -->
+<div id="gateScreen" class="gate-wrap">
+  <div class="gate-card">
+    <div class="dots"><i class="on"></i><i id="d2"></i><i id="d3"></i></div>
+
+    <div id="stepLogin">
+      <div class="uid-chip" style="display:inline-block;margin-bottom:8px">STEP 1 · SIGN IN</div>
+      <h2 style="font-size:24px;margin:4px 0">MASooM <span style="color:var(--neon)">CMAI</span></h2>
+      <p class="muted">Enter your spatial hub.</p>
+      <div class="btns" style="flex-direction:column;margin-top:12px">
+        <button class="primary" onclick="selectLogin('Google')">Continue with Google</button>
+        <button class="secondary" onclick="selectLogin('Facebook')">Continue with Facebook</button>
+        <button class="secondary" onclick="toggleMobile()">Use Mobile Number</button>
+      </div>
+      <div id="mobileWrap" style="display:none;margin-top:10px">
+        <input id="mobileInp" type="tel" placeholder="+91 98765 43210" onkeydown="if(event.key==='Enter')selectLogin('Mobile')">
+        <button class="primary" onclick="selectLogin('Mobile')">Continue</button>
+      </div>
+    </div>
+
+    <div id="stepProfile" style="display:none">
+      <div class="uid-chip" style="display:inline-block;margin-bottom:8px">STEP 2 · PROFILE</div>
+      <h2 style="margin:4px 0">Your Identity</h2>
+      <p class="muted">Press <b>Enter</b> in any field to continue.</p>
+      <form id="profileForm" onsubmit="submitProfile(event)">
+        <label>Name</label>
+        <input id="inpName" type="text" placeholder="Your name" required onkeydown="onEnterStep(event)">
+        <label>Date of Birth</label>
+        <input id="inpDob" type="date" onchange="calcAge()" onkeydown="onEnterStep(event)">
+        <label>Age</label>
+        <input id="inpAge" type="number" min="10" max="110" placeholder="Your age" onkeydown="onEnterStep(event)">
+        <button type="submit" class="primary" style="width:100%">Next: Permissions →</button>
+      </form>
+    </div>
+
+    <div id="stepPerms" style="display:none">
+      <div class="uid-chip" style="display:inline-block;margin-bottom:8px">STEP 3 · PERMISSIONS</div>
+      <h2 style="margin:4px 0">Location & Camera</h2>
+      <p class="muted">Location centers the world map; Camera powers 24h stories.</p>
+      <div class="row">
+        <div><b>📍 Location</b><div class="muted" id="locTxt">Pending</div></div>
+        <button class="secondary" onclick="askLoc()">Allow</button>
+      </div>
+      <div class="row">
+        <div><b>📷 Camera</b><div class="muted" id="camTxt">Pending</div></div>
+        <button class="secondary" onclick="askCam()">Allow</button>
+      </div>
+      <div class="btns" style="margin-top:14px">
+        <button class="primary" style="flex:1" onclick="enterHub()">Enter Hub</button>
+        <button class="secondary" onclick="enterHub()">Skip</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SPATIAL HUB -->
+<div id="mainApp" style="display:none">
+  <div class="spatial-canvas">
+    <!-- Top Floating Bar: ID & Lang Left, Profile Orb & Radar Reset Right -->
+    <div class="top-hud">
+      <div class="hud-left">
+        <div class="brand-row">
+          <div class="brand-name">MASooM <span>CMAI</span></div>
+          <button class="uid-chip" id="topUid" onclick="copyId()">ID: ...</button>
+          <button class="vip-chip" id="topVip" onclick="openSheet('vip')">BASIC</button>
+        </div>
+        <select id="langSel" onchange="setLang(this.value)" style="width:auto;max-width:170px;margin:0;padding:6px 10px;border-radius:14px;font-size:12px">
+          <option value="en">English (Default)</option>
+          <option value="hi">हिन्दी</option>
+          <option value="pa">ਪੰਜਾਬੀ</option>
+          <option value="es">Español</option>
+          <option value="fr">Français</option>
+          <option value="de">Deutsch</option>
+          <option value="ar">العربية</option>
+          <option value="ja">日本語</option>
+        </select>
+      </div>
+
+      <div class="hud-right">
+        <button class="avatar-orb" onclick="openSheet('profile')" title="Profile & ID">
+          <div class="avatar-orb-in" id="orbInitial">M</div>
+        </button>
+        <button class="icon-float" onclick="resetFocus()" title="Reset World View">🌐</button>
+      </div>
+    </div>
+
+    <div id="banAlert" class="ban-alert" style="display:none"></div>
+    <div id="adNote" class="ad-note">
+      <span>Ad slot (Basic) · Upgrade for ad-free hub.</span>
+      <button class="secondary" onclick="openSheet('vip')">VIP Plans</button>
+    </div>
+
+    <!-- Center Map Stage with Followed People & 24h Story Pins -->
+    <div class="map-stage" id="mapStage"></div>
+
+    <!-- Side Floating Buttons + Clean 3-Slot Bottom Dock (Search, Center Hub/Post, Chat) -->
+    <div class="bottom-zone">
+      <div class="side-actions">
+        <button class="icon-float" onclick="openSheet('tools')" title="More Tools: PDF, Games, VIP, Feed">🧰</button>
+        <button class="icon-float" onclick="openSheet('story')" title="24h Camera Story">📸</button>
+      </div>
+      <div class="dock-bar">
+        <button class="dock-btn" id="dockSearch" onclick="openSheet('search')"><span>🔍</span>Search</button>
+        <button class="dock-center" id="dockPost" onclick="openSheet('post')"><span>＋</span>Post</button>
+        <button class="dock-btn" id="dockChat" onclick="openSheet('chat')"><span>💬</span>Chat</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE-UP SHEET FOR EACH STATION -->
+<div id="sheetBackdrop" class="sheet-backdrop" onclick="if(event.target===this)closeSheet()">
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <h3 id="sheetTitle" style="margin:0;font-size:17px">Station</h3>
+      <button class="close-x" onclick="closeSheet()">✕</button>
+    </div>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<script>
+function getOrCreateUid() {
+  try {
+    const k = 'masoom_cmai_uid_v2';
+    const ex = localStorage.getItem(k);
+    if (ex) return ex;
+    const id = 'MC-' + Math.floor(100000 + Math.random() * 900000);
+    localStorage.setItem(k, id);
+    return id;
+  } catch {
+    return 'MC-' + Math.floor(100000 + Math.random() * 900000);
+  }
+}
+
+const state = {
+  uid: getOrCreateUid(),
+  method: '',
+  profile: { name: 'Masoom', dob: '', age: 17 },
+  perms: { loc: false, cam: false },
+  lang: 'en',
+  vip: null,
+  banUntil: 0,
+  focusCountry: 'ALL',
+  followedIds: ['u1', 'u2'],
+  people: [
+    { id: 'u1', name: 'Aarav', country: 'India', city: 'Delhi', x: 68, y: 48, emo: '⚡', story: 'Morning track run' },
+    { id: 'u2', name: 'Hana', country: 'Japan', city: 'Tokyo', x: 83, y: 38, emo: '🌸', story: 'Evening lights' },
+    { id: 'u3', name: 'Lucas', country: 'Germany', city: 'Berlin', x: 52, y: 30, emo: '🎧', story: 'Studio beat test' },
+    { id: 'u4', name: 'Maya', country: 'USA', city: 'New York', x: 25, y: 40, emo: '🌊', story: 'Coastline view' },
+    { id: 'u5', name: 'Tariq', country: 'UAE', city: 'Dubai', x: 61, y: 52, emo: '🏜️', story: 'Desert dusk' },
+    { id: 'u6', name: 'Sofia', country: 'Brazil', city: 'Sao Paulo', x: 34, y: 68, emo: '☀️', story: 'Sunny afternoon' }
+  ],
+  countries: ['India', 'Japan', 'Germany', 'USA', 'UAE', 'Brazil'],
+  posts: [
+    { id: 1, who: 'MASooM CMAI', text: 'Spatial map mode active. External links, ads, or self-promo trigger a 24h–7d ban.' }
+  ],
+  chats: {
+    u1: [{ from: 'them', text: 'Hey! On the map now.' }],
+    u2: [{ from: 'them', text: 'Ready for a quick chat?' }]
+  },
+  lastPdf: '',
+  secret: Math.floor(Math.random() * 10) + 1,
+  ttt: Array(9).fill(''),
+  tttDone: false
+};
+
+const PLANS = [
+  { id: 'p1', name: 'Starter', price: '$1', days: 7, tag: '7 Days', desc: 'Short pass · 7 days ad-free.' },
+  { id: 'p2', name: 'Monthly', price: '$3.99', days: 30, tag: '1 Month', desc: '30 days ad-free VIP.' },
+  { id: 'p3', name: 'Quarterly', price: '$9.99', days: 90, tag: '3 Months', desc: '90 days ad-free bundle.' },
+  { id: 'p4', name: 'Extended', price: '$24.99', days: 270, tag: '9 Months', desc: '270 days VIP access.' },
+  { id: 'p5', name: 'Annual', price: '$29.99', days: 365, tag: '1 Year', desc: 'Full 1-year VIP pass.' },
+  { id: 'p6', name: 'Founder', price: '$149.99', days: null, tag: 'Permanent', desc: 'Lifetime permanent VIP.' }
+];
+
+const LANG_LABEL = {
+  en: 'English', hi: 'हिन्दी', pa: 'ਪੰਜਾਬੀ', es: 'Español',
+  fr: 'Français', de: 'Deutsch', ar: 'العربية', ja: '日本語'
+};
+
+setTimeout(() => {
+  const s = document.getElementById('splashScreen');
+  if (s) s.classList.add('hide');
+}, 1000);
+
+function toggleMobile() {
+  const el = document.getElementById('mobileWrap');
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+function selectLogin(m) {
+  if (m === 'Mobile' && !document.getElementById('mobileInp').value.trim()) {
+    return alert('Enter mobile number first.');
+  }
+  state.method = m;
+  document.getElementById('stepLogin').style.display = 'none';
+  document.getElementById('stepProfile').style.display = 'block';
+  document.getElementById('d2').classList.add('on');
+  setTimeout(() => document.getElementById('inpName').focus(), 50);
+}
+function calcAge() {
+  const dob = document.getElementById('inpDob').value;
+  if (!dob) return;
+  const b = new Date(dob), n = new Date();
+  let a = n.getFullYear() - b.getFullYear();
+  const m = n.getMonth() - b.getMonth();
+  if (m < 0 || (m === 0 && n.getDate() < b.getDate())) a--;
+  if (a > 0 && a < 120) document.getElementById('inpAge').value = a;
+}
+function onEnterStep(e) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const f = document.getElementById('profileForm');
+    if (f.checkValidity()) submitProfile(new Event('submit'));
+    else f.reportValidity();
+  }
+}
+function submitProfile(e) {
+  e.preventDefault();
+  calcAge();
+  const name = document.getElementById('inpName').value.trim();
+  const dob = document.getElementById('inpDob').value;
+  const age = Number(document.getElementById('inpAge').value) || 17;
+  if (!name) return alert('Enter your name.');
+  state.profile = { name, dob, age };
+  document.getElementById('stepProfile').style.display = 'none';
+  document.getElementById('stepPerms').style.display = 'block';
+  document.getElementById('d3').classList.add('on');
+}
+function askLoc() {
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      () => { state.perms.loc = true; document.getElementById('locTxt').textContent = 'Enabled'; },
+      () => { state.perms.loc = true; document.getElementById('locTxt').textContent = 'Ready'; }
+    );
+  } else {
+    state.perms.loc = true;
+    document.getElementById('locTxt').textContent = 'Ready';
+  }
+}
+async function askCam() {
+  try {
+    if (navigator.mediaDevices?.getUserMedia) {
+      const st = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      st.getTracks().forEach(t => t.stop());
+    }
+  } catch {}
+  state.perms.cam = true;
+  document.getElementById('camTxt').textContent = 'Ready';
+}
+function enterHub() {
+  document.getElementById('gateScreen').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'block';
+  syncHud();
+  renderMapStage();
+  renderBan();
+  renderAd();
+}
+
+function syncHud() {
+  document.getElementById('topUid').textContent = `ID: ${state.uid}`;
+  document.getElementById('orbInitial').textContent = (state.profile.name[0] || 'M').toUpperCase();
+  const v = document.getElementById('topVip');
+  if (state.vip) {
+    v.className = 'vip-chip on';
+    v.textContent = `VIP · ${state.vip.tag}`;
+  } else {
+    v.className = 'vip-chip';
+    v.textContent = 'BASIC';
+  }
+}
+function copyId() {
+  navigator.clipboard?.writeText(state.uid).catch(() => {});
+  alert(`User ID: ${state.uid}`);
+}
+function setLang(l) {
+  state.lang = l;
+}
+function resetFocus() {
+  state.focusCountry = 'ALL';
+  renderMapStage();
+}
+
+function isBanned() {
+  if (Date.now() < state.banUntil) return true;
+  state.banUntil = 0;
+  return false;
+}
+function applyBan(days, reason) {
+  state.banUntil = Date.now() + days * 86400000;
+  renderBan();
+  alert(`Banned for ${days}d (${reason}).`);
+}
+function renderBan() {
+  const el = document.getElementById('banAlert');
+  if (!isBanned()) { el.style.display = 'none'; return; }
+  const hrs = Math.max(1, Math.ceil((state.banUntil - Date.now()) / 3600000));
+  el.style.display = 'block';
+  el.innerHTML = `<b>⛔ Posting Banned</b> · ${hrs}h remaining (up to 7d for links, ads, or promo).`;
+}
+function renderAd() {
+  document.getElementById('adNote').style.display = state.vip ? 'none' : 'flex';
+}
+function checkForbidden(txt) {
+  if (/(https?:\/\/|www\.|\.(com|net|org|io|gg|me|ly|shop|store|xyz))/i.test(txt)) return 'Link';
+  if (/(buy now|discount|promo|affiliat|coupon|sale|dm for price|order here|subscribe|follow me on)/i.test(txt)) return 'Promo/Ad';
+  return null;
+}
+
+function renderMapStage() {
+  const stage = document.getElementById('mapStage');
+  stage.innerHTML = state.people.map(p => {
+    const hi = state.focusCountry !== 'ALL' && p.country.toLowerCase() === state.focusCountry.toLowerCase();
+    const isFol = state.followedIds.includes(p.id);
+    return `<button class="pin-node ${hi ? 'focus' : ''} ${isFol ? 'story-pin' : ''}" style="left:${p.x}%;top:${p.y}%" onclick="openSheet('chat','${p.id}')">${p.emo} ${esc(p.name)} · ${p.country}</button>`;
+  }).join('');
+}
+
+let activeSheet = '';
+function openSheet(kind, param) {
+  activeSheet = kind;
+  document.getElementById('sheetBackdrop').classList.add('open');
+  const title = document.getElementById('sheetTitle');
+  const body = document.getElementById('sheetBody');
+
+  if (kind === 'profile') {
+    title.textContent = 'Profile & User ID';
+    body.innerHTML = `
+      <div class="card">
+        <b>${esc(state.profile.name)}</b> · Age ${state.profile.age} · Lang: ${LANG_LABEL[state.lang] || 'English'}
+        <div class="muted" style="margin-top:4px">Unique ID: <b style="color:var(--neon)">${state.uid}</b></div>
+        <div class="btns" style="margin-top:10px">
+          <button class="primary" onclick="copyId()">Copy User ID</button>
+          <button class="secondary" onclick="openSheet('vip')">VIP (${state.vip ? state.vip.tag : 'Basic'})</button>
+        </div>
+      </div>`;
+  } else if (kind === 'search') {
+    title.textContent = 'Search · Map Countries & Followed';
+    body.innerHTML = `
+      <div class="card">
+        <label>Search Country on Map</label>
+        <input id="qCountry" type="text" placeholder="India, Japan, Germany, USA, UAE, Brazil..." oninput="paintCountrySearch(this.value)">
+        <div id="countryOut"></div>
+      </div>
+      <div class="card">
+        <label>Search Followed People (Privacy Safe)</label>
+        <input id="qFollowed" type="text" placeholder="Only followed names..." oninput="paintFollowedSearch(this.value)">
+        <div id="followedOut"></div>
+      </div>
+      <div class="card">
+        <b>Connections</b>
+        <div id="connOut" style="margin-top:8px"></div>
+      </div>`;
+    paintCountrySearch('');
+    paintFollowedSearch('');
+    paintConnections();
+  } else if (kind === 'post') {
+    title.textContent = 'New Post (No Links / No Promo)';
+    body.innerHTML = `
+      <div class="card">
+        <textarea id="postTxt" placeholder="Write your update..."></textarea>
+        <div class="btns">
+          <button class="primary" onclick="savePost()">Publish</button>
+          <button class="danger" onclick="applyBan(7,'Test Violation')">Test 7d Ban</button>
+        </div>
+      </div>
+      <div id="feedOut"></div>`;
+    paintFeed();
+  } else if (kind === 'chat') {
+    title.textContent = 'Chat (Followed)';
+    const fol = state.people.filter(p => state.followedIds.includes(p.id));
+    const selId = param && state.followedIds.includes(param) ? param : (fol[0]?.id || '');
+    body.innerHTML = `
+      <div class="card">
+        <select id="chatSel" onchange="paintChat()">
+          ${fol.length ? fol.map(p => `<option value="${p.id}" ${p.id===selId?'selected':''}>${esc(p.name)} (${p.country})</option>`).join('') : '<option value="">Follow someone first</option>'}
+        </select>
+        <div id="chatLog" style="max-height:210px;overflow:auto"></div>
+        <input id="chatMsg" type="text" placeholder="Message..." onkeydown="if(event.key==='Enter')sendMsg()">
+        <button class="primary" onclick="sendMsg()">Send</button>
+      </div>`;
+    paintChat();
+  } else if (kind === 'story') {
+    title.textContent = '24h Camera Story';
+    body.innerHTML = `
+      <div class="card">
+        <video id="camView" autoplay playsinline style="width:100%;max-height:200px;border-radius:12px;background:#080c18;margin-bottom:8px"></video>
+        <input id="storyTxt" type="text" placeholder="24h story text...">
+        <button class="primary" onclick="addStory()">Post 24h Story</button>
+      </div>`;
+    startCamPreview();
+  } else if (kind === 'vip') {
+    title.textContent = 'VIP Tiers (USD $)';
+    body.innerHTML = `
+      <p class="muted">Basic includes ads. VIP unlocks ad-free hub. Checkout routes to owner payout account.</p>
+      <div class="plans">
+        ${PLANS.map(pl => `
+          <div class="plan-card ${pl.days===null?'perm':''}">
+            <div>
+              <div class="uid-chip" style="display:inline-block">${pl.tag}</div>
+              <div style="font-weight:800;margin-top:6px">${pl.name}</div>
+              <div class="price-tag">${pl.price}</div>
+              <div class="muted">${pl.desc}</div>
+            </div>
+            <button class="primary" style="margin-top:10px" onclick="choosePlan('${pl.id}')">Select ${pl.price}</button>
+          </div>
+        `).join('')}
+      </div>`;
+  } else if (kind === 'tools') {
+    title.textContent = 'CMAI Easy PDF · Mini Games · VIP';
+    body.innerHTML = `
+      <div class="card">
+        <b>CMAI Easy PDF</b>
+        <textarea id="pdfTopic" placeholder="Topic in easy words..."></textarea>
+        <div class="btns">
+          <button class="primary" onclick="makeEasyNote()">Explain Simply</button>
+          <button class="secondary" onclick="printEasyPdf()">Download PDF</button>
+        </div>
+        <div id="pdfNoteOut" class="muted" style="white-space:pre-wrap;margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <b>Number Guess (1–10)</b>
+        <div class="btns" style="margin:8px 0">
+          <input id="gNum" type="number" min="1" max="10" placeholder="1-10" style="width:110px;margin:0">
+          <button class="primary" onclick="guessSecret()">Check</button>
+        </div>
+        <div class="muted" id="gRes">Pick 1 to 10.</div>
+      </div>
+      <div class="card">
+        <b>Tic-Tac-Toe</b>
+        <div class="ttt" id="tttGrid"></div>
+        <div class="muted" id="tttInfo">Your turn (X)</div>
+        <button class="secondary" style="margin-top:8px" onclick="resetBoard()">Reset</button>
+      </div>
+      <button class="primary" style="width:100%" onclick="openSheet('vip')">Open 6 VIP Plans ($1 – $149.99)</button>`;
+    paintTTT();
+  }
+}
+
+function closeSheet() {
+  stopCamPreview();
+  document.getElementById('sheetBackdrop').classList.remove('open');
+}
+
+function paintCountrySearch(q) {
+  const t = (q||'').trim().toLowerCase();
+  const list = state.countries.filter(c => !t || c.toLowerCase().includes(t));
+  document.getElementById('countryOut').innerHTML = list.map(c =>
+    `<div class="row"><span>🌍 <b>${c}</b></span><button class="secondary" onclick="state.focusCountry='${c}';renderMapStage();closeSheet()">Focus Map</button></div>`
+  ).join('');
+}
+function paintFollowedSearch(q) {
+  const t = (q||'').trim().toLowerCase();
+  const list = state.people.filter(p => state.followedIds.includes(p.id) && (!t || p.name.toLowerCase().includes(t)));
+  document.getElementById('followedOut').innerHTML = list.map(p =>
+    `<div class="row"><div><b>${p.emo} ${esc(p.name)}</b><div class="muted">${p.country}</div></div><button class="secondary" onclick="openSheet('chat','${p.id}')">Chat</button></div>`
+  ).join('') || '<div class="muted">No followed match.</div>';
+}
+function paintConnections() {
+  document.getElementById('connOut').innerHTML = state.people.map(p => {
+    const f = state.followedIds.includes(p.id);
+    return `<div class="row"><span>${p.emo} <b>${esc(p.name)}</b> <span class="muted">(${p.country})</span></span><button class="${f?'secondary':'primary'}" onclick="toggleFol('${p.id}')">${f?'Following':'Follow'}</button></div>`;
+  }).join('');
+}
+function toggleFol(id) {
+  state.followedIds = state.followedIds.includes(id) ? state.followedIds.filter(x=>x!==id) : [...state.followedIds, id];
+  paintFollowedSearch(document.getElementById('qFollowed')?.value||'');
+  paintConnections();
+  renderMapStage();
+}
+
+function savePost() {
+  if (isBanned()) return renderBan();
+  const txt = document.getElementById('postTxt').value.trim();
+  if (!txt) return;
+  const bad = checkForbidden(txt);
+  if (bad) return applyBan(7, bad);
+  state.posts.unshift({ id: Date.now(), who: `${state.profile.name} (${state.uid})`, text: txt });
+  document.getElementById('postTxt').value = '';
+  paintFeed();
+}
+function paintFeed() {
+  document.getElementById('feedOut').innerHTML = state.posts.map(p =>
+    `<div class="card"><b>${esc(p.who)}</b><p style="margin:6px 0 0">${esc(p.text)}</p></div>`
+  ).join('');
+}
+
+function paintChat() {
+  const id = document.getElementById('chatSel').value;
+  const box = document.getElementById('chatLog');
+  if (!id) return box.innerHTML = '<div class="muted">Follow someone to chat.</div>';
+  const arr = state.chats[id] || [];
+  box.innerHTML = arr.map(m => `<div class="chat-bubble ${m.from==='me'?'me':''}">${esc(m.text)}</div>`).join('');
+  box.scrollTop = box.scrollHeight;
+}
+function sendMsg() {
+  if (isBanned()) return renderBan();
+  const id = document.getElementById('chatSel').value;
+  const inp = document.getElementById('chatMsg');
+  const txt = inp.value.trim();
+  if (!id || !txt) return;
+  const bad = checkForbidden(txt);
+  if (bad) return applyBan(2, bad);
+  state.chats[id] = [...(state.chats[id]||[]), { from: 'me', text: txt }];
+  inp.value = '';
+  paintChat();
+}
+
+let camStream = null;
+async function startCamPreview() {
+  try {
+    if (navigator.mediaDevices?.getUserMedia) {
+      camStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      const v = document.getElementById('camView');
+      if (v) v.srcObject = camStream;
+    }
+  } catch {}
+}
+function stopCamPreview() {
+  camStream?.getTracks().forEach(t => t.stop());
+  camStream = null;
+}
+function addStory() {
+  if (isBanned()) return renderBan();
+  const txt = document.getElementById('storyTxt').value.trim() || '24h story';
+  const bad = checkForbidden(txt);
+  if (bad) return applyBan(3, bad);
+  const me = state.people[0];
+  me.story = txt;
+  alert(`24h Story live: ${txt}`);
+  closeSheet();
+}
+
+function choosePlan(id) {
+  const pl = PLANS.find(x => x.id === id);
+  if (!pl) return;
+  state.vip = pl;
+  syncHud();
+  renderAd();
+  alert(`Selected ${pl.name} (${pl.price} · ${pl.tag}).`);
+  closeSheet();
+}
+
+function makeEasyNote() {
+  const q = document.getElementById('pdfTopic').value.trim();
+  if (!q) return;
+  state.lastPdf = `MASooM CMAI Easy Note: ${q}
+• Meaning: ${q} explained in simple daily terms.
+• Step: Practice one small part today.`;
+  document.getElementById('pdfNoteOut').textContent = state.lastPdf;
+}
+function printEasyPdf() {
+  if (!state.lastPdf) return alert('Generate note first.');
+  const w = window.open('', '_blank');
+  w?.document.write(`<pre style="font:15px/1.6 Arial;padding:24px">${esc(state.lastPdf)}</pre>`);
+  w?.document.close();
+  w?.print();
+}
+
+function guessSecret() {
+  const n = Number(document.getElementById('gNum').value);
+  const out = document.getElementById('gRes');
+  if (!n || n < 1 || n > 10) return out.textContent = 'Enter 1 to 10.';
+  if (n === state.secret) {
+    out.textContent = `Matched ${state.secret}!`;
+    state.secret = Math.floor(Math.random() * 10) + 1;
+  } else {
+    out.textContent = n < state.secret ? 'Higher' : 'Lower';
+  }
+}
+
+function paintTTT() {
+  const g = document.getElementById('tttGrid');
+  if (!g) return;
+  g.innerHTML = state.ttt.map((v, i) => `<button onclick="moveTTT(${i})">${v}</button>`).join('');
+}
+function moveTTT(i) {
+  if (state.tttDone || state.ttt[i]) return;
+  state.ttt[i] = 'X';
+  if (won('X')) { state.tttDone = true; document.getElementById('tttInfo').textContent = 'X won!'; return paintTTT(); }
+  const emp = state.ttt.map((v, idx) => v === '' ? idx : -1).filter(x => x >= 0);
+  if (!emp.length) { state.tttDone = true; document.getElementById('tttInfo').textContent = 'Draw!'; return paintTTT(); }
+  state.ttt[emp[Math.floor(Math.random() * emp.length)]] = 'O';
+  if (won('O')) { state.tttDone = true; document.getElementById('tttInfo').textContent = 'O won!'; }
+  paintTTT();
+}
+function won(m) {
+  return [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]].some(l => l.every(i => state.ttt[i] === m));
+}
+function resetBoard() {
+  state.ttt = Array(9).fill('');
+  state.tttDone = false;
+  document.getElementById('tttInfo').textContent = 'Your turn (X)';
+  paintTTT();
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+</script>
+</body>
+</html>
